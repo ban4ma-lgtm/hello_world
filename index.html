@@ -447,13 +447,13 @@
         setInterval(updateHUDTime, 1000);
         updateHUDTime(); // 즉시 실행
 
-        // 위치 정보 로딩 연출을 위해 약간의 지연 후 fetch
+        // 위치 정보 로딩 연출을 위해 약간의 지연 후 fetch (Mixed Content 에러를 방지하기 위해 HTTPS API 사용)
         setTimeout(() => {
-            fetch('http://ip-api.com/json/')
+            fetch('https://ipinfo.io/json')
                 .then(response => response.json())
                 .then(data => {
-                    if (data.status === 'success') {
-                        document.getElementById('hudLocation').textContent = `${data.city.toUpperCase()}, ${data.countryCode}`;
+                    if (data && data.city) {
+                        document.getElementById('hudLocation').textContent = `${data.city.toUpperCase()}, ${data.country || 'XX'}`;
                     } else {
                         document.getElementById('hudLocation').textContent = "ENCRYPTED LOC";
                     }
