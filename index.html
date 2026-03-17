@@ -3,17 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hello World</title>
-    <!-- 폰트 로드: 구글 폰트 (Outfit & Inter) -->
+    <title>Hello World - Particles</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@700;900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@900&family=Inter:wght@400;500&display=swap" rel="stylesheet">
     <style>
         :root {
             --bg-color: #0b0f19;
             --text-main: #ffffff;
-            --accent-1: #00ffcc;
-            --accent-2: #ff00ff;
         }
 
         * {
@@ -43,61 +40,40 @@
             height: 100%;
             background: radial-gradient(circle at 50% 50%, #1a1b3c 0%, #0b0f19 100%);
             z-index: 1;
+            pointer-events: none;
         }
 
-        /* Glassmorphism(글래스모피즘) 효과를 적용한 카드 컴포넌트 */
-        .container {
+        /* 캔버스 래퍼 */
+        .canvas-container {
             position: relative;
             z-index: 10;
-            padding: 4rem 6rem;
-            background: rgba(255, 255, 255, 0.03);
-            border-radius: 30px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
-            text-align: center;
-            transform: translateY(0);
-            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.4s ease;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
         }
 
-        .container:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 40px 80px rgba(0, 0, 0, 0.6),
-                        inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        #particleCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
         }
-
-        /* 텍스트 그라데이션 및 네온 글로우 효과 */
-        h1 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 5rem;
-            font-weight: 900;
-            letter-spacing: -2px;
-            margin-bottom: 1rem;
-            background: linear-gradient(to right, var(--accent-1), var(--accent-2));
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
-            text-shadow: 0 0 40px rgba(0, 255, 204, 0.3);
-            animation: pulse-glow 3s infinite alternate;
-        }
-
-        @keyframes pulse-glow {
-            0% {
-                text-shadow: 0 0 20px rgba(0, 255, 204, 0.2), 0 0 40px rgba(255, 0, 255, 0.2);
-            }
-            100% {
-                text-shadow: 0 0 30px rgba(0, 255, 204, 0.4), 0 0 60px rgba(255, 0, 255, 0.4);
-            }
-        }
-
-        p {
+        
+        .subtitle {
+            position: absolute;
+            bottom: 20%;
             font-size: 1.2rem;
             color: rgba(255, 255, 255, 0.7);
             font-weight: 500;
             letter-spacing: 1px;
-            animation: fade-in-up 1s ease-out 0.5s forwards;
+            z-index: 20;
+            pointer-events: none;
+            animation: fade-in-up 1.5s ease-out 1s forwards;
             opacity: 0;
             transform: translateY(20px);
         }
@@ -108,62 +84,227 @@
                 transform: translateY(0);
             }
         }
-
-        /* 마우스 트래킹 빛 반사 효과 (마우스 커서를 따라다니는 빛) */
-        .cursor-glow {
-            position: absolute;
-            width: 400px;
-            height: 400px;
-            background: radial-gradient(circle, rgba(0, 255, 204, 0.15) 0%, rgba(255, 0, 255, 0.05) 50%, transparent 80%);
-            border-radius: 50%;
-            pointer-events: none;
-            transform: translate(-50%, -50%);
-            z-index: 2;
-            transition: opacity 0.3s ease;
-        }
         
-        /* 반응형 디자인을 위한 미디어 쿼리 */
-        @media (max-width: 768px) {
-            h1 {
-                font-size: 3.5rem;
-            }
-            .container {
-                padding: 3rem 2rem;
-                margin: 0 1.5rem;
-            }
-        }
     </style>
 </head>
 <body>
     <div class="background"></div>
-    <!-- 마우스 커서를 따라다니는 조명 효과 -->
-    <div class="cursor-glow" id="cursorGlow"></div>
     
-    <div class="container">
-        <h1>HELLO WORLD</h1>
-        <p>Welcome to the Future of the Web</p>
+    <div class="canvas-container">
+        <canvas id="particleCanvas"></canvas>
+        <p class="subtitle">Interact with your mouse (Hover & Click)</p>
     </div>
 
     <script>
-        // 마우스 커서에 따라 움직이는 빛 효과 로직
-        const cursorGlow = document.getElementById('cursorGlow');
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
         
-        document.addEventListener('mousemove', (e) => {
-            // 커서 위치 업데이트
-            cursorGlow.style.left = e.clientX + 'px';
-            cursorGlow.style.top = e.clientY + 'px';
+        let width, height;
+        let particles = [];
+        const mouse = {
+            x: null,
+            y: null,
+            radius: 120,    // 마우스 호버 시 밀어내는 반경
+            isClicked: false
+        };
+
+        // 반응형 리사이징
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            init();
+        }
+
+        window.addEventListener('resize', resize);
+
+        // 마우스 이벤트
+        window.addEventListener('mousemove', function(e) {
+            mouse.x = e.x;
+            mouse.y = e.y;
         });
 
-        // 페이지 로드 시 진입 애니메이션
-        const container = document.querySelector('.container');
-        container.style.opacity = '0';
-        container.style.transform = 'scale(0.9) translateY(20px)';
+        window.addEventListener('mousedown', function() {
+            mouse.isClicked = true;
+        });
+
+        window.addEventListener('mouseup', function() {
+            mouse.isClicked = false;
+        });
+
+        window.addEventListener('mouseout', function() {
+            mouse.x = null;
+            mouse.y = null;
+        });
         
+        // 터치 지원
+        window.addEventListener('touchmove', function(e) {
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+        });
+        window.addEventListener('touchstart', function(e) {
+            mouse.x = e.touches[0].clientX;
+            mouse.y = e.touches[0].clientY;
+            mouse.isClicked = true;
+        });
+        window.addEventListener('touchend', function() {
+            mouse.isClicked = false;
+            mouse.x = null;
+            mouse.y = null;
+        });
+
+        // 파티클 클래스
+        class Particle {
+            constructor(x, y, color) {
+                this.x = Math.random() * width;      // 현재 x 초기 위치를 무작위로 시작 (모이는 효과)
+                this.y = Math.random() * height;     // 현재 y 초기 위치를 무작위로 시작
+                this.baseX = x;                      // 목표(원래) x
+                this.baseY = y;                      // 목표(원래) y
+                this.size = Math.random() * 2 + 1.5; // 파티클 크기
+                this.color = color;
+                this.density = (Math.random() * 40) + 5; // 파티클의 무게(반응 속도)
+                this.vx = 0;                         // x축 속도
+                this.vy = 0;                         // y축 속도
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            update() {
+                // 마우스와의 거리 계산
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                let distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // 마우스 클릭 시 상호작용 힘 증가
+                let currentRadius = mouse.isClicked ? mouse.radius * 2.5 : mouse.radius;
+                
+                if (mouse.x !== null && distance < currentRadius) {
+                    // 마우스가 근처에 있을 때 (밀어내기)
+                    // 중심에서의 힘의 크기 (가까울수록 강함)
+                    let forceDirectionX = dx / distance;
+                    let forceDirectionY = dy / distance;
+                    let force = (currentRadius - distance) / currentRadius;
+                    
+                    // 클릭 시에 파티클이 더 강하게 멀어지도록
+                    let directionX = forceDirectionX * force * this.density;
+                    let directionY = forceDirectionY * force * this.density;
+                    
+                    if(mouse.isClicked) {
+                        directionX *= 4;
+                        directionY *= 4;
+                    }
+
+                    this.vx -= directionX;
+                    this.vy -= directionY;
+                } else {
+                    // 마우스가 멀리 있으면 제자리로 돌아오기
+                    let dxBase = this.baseX - this.x;
+                    let dyBase = this.baseY - this.y;
+                    this.vx += dxBase * 0.05; // 복원력 (작을수록 부드러움)
+                    this.vy += dyBase * 0.05;
+                }
+                
+                // 마찰력 (속도를 서서히 줄여 안정되게 함)
+                this.vx *= 0.85;
+                this.vy *= 0.85;
+                
+                // 속도를 현재 위치에 적용
+                this.x += this.vx;
+                this.y += this.vy;
+            }
+        }
+
+        // 텍스트를 파티클로 변환
+        function init() {
+            particles = [];
+            
+            // 임시 캔버스에 텍스트 그리기
+            ctx.fillStyle = 'white';
+            let fontSize = Math.min(width * 0.15, 180); // 화면 너비에 맞춘 폰트 크기
+            if(fontSize < 60) fontSize = 60;
+            
+            ctx.font = `900 ${fontSize}px 'Outfit', sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // "HELLO" 와 "WORLD" 를 두 줄로 배치하거나 한 줄로 배치
+            let text = "HELLO WORLD";
+            ctx.fillText(text, width / 2, height / 2);
+            
+            // 그린 텍스트의 픽셀 데이터 가져오기
+            const textCoordinates = ctx.getImageData(0, 0, width, height);
+            ctx.clearRect(0, 0, width, height); // 텍스트 지우기
+
+            // 픽셀 데이터를 분석하여 파티클 생성
+            const step = 4; // 해상도 (값이 클수록 파티클 수가 적음)
+            
+            // 색상 그라데이션용 (시안에서 마젠타 방향)
+            for (let y = 0; y < textCoordinates.height; y += step) {
+                for (let x = 0; x < textCoordinates.width; x += step) {
+                    // RGBA에서 Alpha(투명도) 채널이 128 이상인 픽셀만 파티클로 변환
+                    const alphaIndex = (y * 4 * textCoordinates.width) + (x * 4) + 3;
+                    if (textCoordinates.data[alphaIndex] > 128) {
+                        
+                        // 그라데이션 색상 계산 로직
+                        // x 좌표의 위치에 따라 색상을 다르게
+                        const ratio = x / width; 
+                        
+                        // #00ffcc (Cyan) -> #ff00ff (Magenta) 보간
+                        const r = Math.floor(0 + (255 - 0) * ratio);
+                        const g = Math.floor(255 + (0 - 255) * ratio);
+                        const b = Math.floor(204 + (255 - 204) * ratio);
+                        
+                        let color = `rgb(${r}, ${g}, ${b})`;
+                        
+                        // 랜덤으로 더 밝은 파티클 추가 효과 (네온 느낌)
+                        if(Math.random() > 0.9) {
+                            color = 'rgba(255, 255, 255, 0.9)';
+                        }
+                        
+                        let positionX = x;
+                        let positionY = y;
+                        particles.push(new Particle(positionX, positionY, color));
+                    }
+                }
+            }
+        }
+
+        // 애니메이션 루프
+        function animate() {
+            // 잔상 효과를 위해 투명한 배경을 그림
+            ctx.fillStyle = 'rgba(11, 15, 25, 0.3)';
+            ctx.fillRect(0, 0, width, height);
+            
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].draw();
+                particles[i].update();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        // 폰트 로드가 완료된 후에 렌더링 시작하도록
+        document.fonts.ready.then(() => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            init();
+            animate();
+        });
+        
+        // 만약 폰트 로드 이벤트가 지연될 경우를 대비한 폴백
         setTimeout(() => {
-            container.style.transition = 'all 1s cubic-bezier(0.16, 1, 0.3, 1)';
-            container.style.opacity = '1';
-            container.style.transform = 'scale(1) translateY(0)';
-        }, 100);
+            if(particles.length === 0) {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+                init();
+                animate();
+            }
+        }, 1500);
+
     </script>
 </body>
 </html>
