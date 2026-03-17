@@ -190,7 +190,7 @@
 
         @keyframes slide-in-left { to { opacity: 1; transform: translateX(0); } }
         @keyframes slide-in-right { to { opacity: 1; transform: translateX(0); } }
-        
+
     </style>
 </head>
 <body>
@@ -248,6 +248,7 @@
 
         window.addEventListener('mousedown', function() {
             mouse.isClicked = true;
+            playClickSFX(); // 클릭 효과음 재생
         });
 
         window.addEventListener('mouseup', function() {
@@ -268,6 +269,7 @@
             mouse.x = e.touches[0].clientX;
             mouse.y = e.touches[0].clientY;
             mouse.isClicked = true;
+            playClickSFX(); // 터치 시 효과음 재생
         });
         window.addEventListener('touchend', function() {
             mouse.isClicked = false;
@@ -460,6 +462,44 @@
                     document.getElementById('hudLocation').textContent = "SIGNAL LOST";
                 });
         }, 1500);
+
+        // --- Web Audio API 사운드 시스템 (SFX 전용) ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx = null;
+        let masterGain = null;
+
+        function initAudio() {
+            if(!audioCtx) {
+                audioCtx = new AudioContext();
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0.3; // 효과음 볼륨 조절
+                masterGain.connect(audioCtx.destination);
+            }
+            if(audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // 미래지향적 레이저/디지털 삐빅 소리
+        function playClickSFX() {
+            initAudio(); // 클릭할 때마다 오디오 맥락이 활성화되어 있는지 확인
+            
+            let osc = audioCtx.createOscillator();
+            let gain = audioCtx.createGain();
+            
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.15); // 피치 훅 떨어지는 효과
+            
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.15); // 페이드 아웃
+            
+            osc.connect(gain);
+            gain.connect(masterGain);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.15);
+        }
 
     </script>
 </body>
