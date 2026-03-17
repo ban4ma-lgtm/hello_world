@@ -85,11 +85,134 @@
             }
         }
         
+        /* HUD (Heads Up Display) 스타일 정보 패널 */
+        .hud-element {
+            position: absolute;
+            z-index: 20;
+            color: rgba(255, 255, 255, 0.8);
+            font-family: 'Outfit', sans-serif;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            text-transform: uppercase;
+        }
+
+        /* 왼쪽 상단: 시간과 날짜 */
+        .hud-top-left {
+            top: 40px;
+            left: 50px;
+            border-left: 2px solid #00ffcc;
+            padding-left: 15px;
+            animation: slide-in-left 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateX(-50px);
+        }
+
+        .hud-top-left::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -2px;
+            width: 15px;
+            height: 2px;
+            background: #00ffcc;
+        }
+
+        .hud-top-left .hud-label {
+            font-size: 0.7rem;
+            letter-spacing: 4px;
+            color: #00ffcc;
+            margin-bottom: 5px;
+        }
+
+        .hud-top-left .time {
+            font-size: 3.5rem;
+            font-weight: 900;
+            line-height: 1;
+            text-shadow: 0 0 20px rgba(0, 255, 204, 0.5);
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+
+        .hud-top-left .date {
+            font-size: 1rem;
+            letter-spacing: 2px;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        /* 우측 하단: 위치 정보 */
+        .hud-bottom-right {
+            bottom: 40px;
+            right: 50px;
+            text-align: right;
+            border-right: 2px solid #ff00ff;
+            padding-right: 15px;
+            animation: slide-in-right 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            opacity: 0;
+            transform: translateX(50px);
+            align-items: flex-end;
+        }
+
+        .hud-bottom-right::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            right: -2px;
+            width: 15px;
+            height: 2px;
+            background: #ff00ff;
+        }
+
+        .hud-bottom-right .hud-label {
+            font-size: 0.7rem;
+            letter-spacing: 4px;
+            color: #ff00ff;
+            margin-bottom: 5px;
+        }
+
+        .hud-bottom-right .location {
+            font-size: 1.2rem;
+            font-weight: 500;
+            letter-spacing: 1px;
+            text-shadow: 0 0 15px rgba(255, 0, 255, 0.5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .location-icon {
+            width: 16px;
+            height: 16px;
+            fill: #ff00ff;
+            filter: drop-shadow(0 0 5px rgba(255, 0, 255, 0.8));
+        }
+
+        @keyframes slide-in-left { to { opacity: 1; transform: translateX(0); } }
+        @keyframes slide-in-right { to { opacity: 1; transform: translateX(0); } }
+        
     </style>
 </head>
 <body>
     <div class="background"></div>
     
+    <!-- 미래지향적 HUD 정보 패널 -->
+    <div class="hud-element hud-top-left">
+        <div class="hud-label">SYS_TIME //</div>
+        <div class="time" id="hudTime">00:00:00</div>
+        <div class="date" id="hudDate">INITIALIZING...</div>
+    </div>
+
+    <div class="hud-element hud-bottom-right">
+        <div class="hud-label">// SYS_LOC</div>
+        <div class="location">
+            <span id="hudLocation">LOCATING SECURE SIGNAL...</span>
+            <svg class="location-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+            </svg>
+        </div>
+    </div>
+
     <div class="canvas-container">
         <canvas id="particleCanvas"></canvas>
         <p class="subtitle">Interact with your mouse (Hover & Click)</p>
@@ -303,6 +426,39 @@
                 init();
                 animate();
             }
+        }, 1500);
+
+        // --- 사이버펑크 HUD 날짜, 시간, 위치 처리 로직 ---
+        function updateHUDTime() {
+            const now = new Date();
+            
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const seconds = String(now.getSeconds()).padStart(2, '0');
+            document.getElementById('hudTime').textContent = `${hours}:${minutes}:${seconds}`;
+            
+            // 날짜 (예: TUESDAY, MARCH 17, 2026)
+            const formattedDate = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).toUpperCase();
+            document.getElementById('hudDate').textContent = formattedDate;
+        }
+
+        setInterval(updateHUDTime, 1000);
+        updateHUDTime(); // 즉시 실행
+
+        // 위치 정보 로딩 연출을 위해 약간의 지연 후 fetch
+        setTimeout(() => {
+            fetch('http://ip-api.com/json/')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        document.getElementById('hudLocation').textContent = `${data.city.toUpperCase()}, ${data.countryCode}`;
+                    } else {
+                        document.getElementById('hudLocation').textContent = "ENCRYPTED LOC";
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('hudLocation').textContent = "SIGNAL LOST";
+                });
         }, 1500);
 
     </script>
